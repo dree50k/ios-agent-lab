@@ -1,0 +1,62 @@
+{
+  "type": "object",
+  "properties": {
+    "market_regime": {
+      "type": "string",
+      "enum": [
+        "bullish",
+        "bearish",
+        "neutral",
+        "mixed",
+        "indeterminate"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "key_observations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "bullish_signals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "bearish_signals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "conflicting_signals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "data_quality_assessment": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "market_regime",
+    "summary",
+    "key_observations",
+    "bullish_signals",
+    "bearish_signals",
+    "conflicting_signals",
+    "uncertainties",
+    "data_quality_assessment"
+  ],
+  "additionalProperties": false
+}
