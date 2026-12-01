@@ -64,8 +64,9 @@ runtime passes the schema to Codex, it only parses JSON and does not validate
 the output itself; the Market Analyst explicitly validates the fields, types,
 and regime before saving. Validation cannot establish factual correctness or
 guarantee that the agent followed its instructions. The output is never executed.
-The runtime uses `danger-full-access`: instructions against tool use and file
-changes are not an enforceable security boundary. See
+On Debian the runtime uses a read-only shell sandbox. On a-Shell it uses
+`danger-full-access`, which allows the agent to access resources available to
+the current user. See
 [the runtime documentation](../agent_runtime/README.md) for details.
 
 Run all relevant mocked tests from the project root:

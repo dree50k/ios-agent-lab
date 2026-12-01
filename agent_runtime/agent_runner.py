@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .codex_executable import find_codex
+from .platform_support import is_debian
+
 
 @dataclass
 class AgentConfig:
@@ -39,8 +42,21 @@ class AgentRunner:
                 output_path = Path(directory) / "output.json"
                 schema_path.write_text(schema_json, encoding="utf-8")
                 prompt = f"{config.instructions}\n\nInput JSON:\n{input_json}"
+                command = [find_codex(), "exec"]
+                if is_debian():
+                    # The CLI writes the response itself, outside its shell sandbox.
+                    command.extend([
+                        "--sandbox", "read-only", "--cd", directory,
+                        "--ignore-user-config", "--ignore-rules",
+                        "-c", 'approval_policy="never"',
+                        "-c", "mcp_servers={}",
+                        "-c", "web_search=\"disabled\"",
+                        "--disable", "apps",
+                    ])
+                else:
+                    command.extend(["--sandbox", "danger-full-access"])
                 completed = subprocess.run(
-                    ["codex", "exec", "--sandbox", "danger-full-access",
+                    [*command,
                      "--skip-git-repo-check", "--ephemeral", "--color", "never",
                      "--output-schema", str(schema_path),
                      "--output-last-message", str(output_path), "-"],
