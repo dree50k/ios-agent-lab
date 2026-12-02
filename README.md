@@ -1,13 +1,13 @@
 # iOS Agent Lab
 
 iOS Agent Lab is an experimental, standard-library Python project for exploring
-local agent infrastructure on iOS with a-Shell and on Debian ARM64. It combines a small Model
+local agent infrastructure on iOS with a-Shell. It combines a small Model
 Context Protocol (MCP) server, an interactive Codex launcher, a reusable agent
 runtime, and a Bitcoin market-data example. Version **v0.1.0** is an initial
 release of this experiment, not a claim of production readiness.
 
 The launcher, server, protocol handling, and indicator calculations run
-locally on either platform. Codex uses remote LLM inference: prompts and relevant context
+locally on iOS. Codex uses remote LLM inference: prompts and relevant context
 may be sent to the configured service. The Bitcoin tools also make outbound
 requests to Bitvavo. Neither function is an offline, on-device LLM.
 
@@ -15,7 +15,7 @@ requests to Bitvavo. Neither function is an offline, on-device LLM.
 
 - Run a minimal MCP server over newline-delimited standard input/output or
   stateless Streamable HTTP on loopback.
-- Start interactive Codex with stdio MCP on Debian or loopback HTTP on a-Shell.
+- Start the HTTP server and interactive Codex together with a single launcher.
 - Fetch public BTC-EUR market data, calculate daily technical indicators, and
   optionally use a Codex-based Market Analyst to interpret them.
 - Run Codex with structured input and output through a small Python wrapper.
@@ -31,9 +31,9 @@ and [Bitcoin](bitcoin-intelligence/README.md) documentation for details.
 ```mermaid
 flowchart LR
     User --> Launcher["Python interactive launcher"]
-    Launcher --> Codex["Codex CLI"]
-    Launcher -->|"a-Shell"| Server["Python MCP server"]
-    Codex <-->|"stdio on Debian / loopback HTTP on a-Shell"| Server
+    Launcher --> Codex["Codex CLI on iOS"]
+    Launcher --> Server["Python MCP server on loopback"]
+    Codex <-->|"MCP Streamable HTTP"| Server
     Codex <-->|"remote inference"| LLM["LLM service"]
     Server --> Analysis["BTC-EUR indicators"]
     Analysis -->|"HTTPS"| Bitvavo["Bitvavo public API"]
@@ -47,18 +47,16 @@ and evidence behind these components.
 
 ## Prerequisites and installation
 
-- Debian 12 ARM64 with Python 3.11, or a-Shell on iOS with Python 3.13.
+- a-Shell on iOS with Python 3.13; other environments and versions have not
+  been established as supported.
 - A working, authenticated Codex CLI supporting the launcher options. The
-  Debian standalone integration was verified with Codex CLI 0.172.0. The
-  original a-Shell target is Codex CLI 0.160.0.
+  runtime documentation identifies Codex CLI 0.160.0 as its target.
 - Network access for remote inference and live market data.
 
-Obtain a copy of the repository and change into its root directory.
+Obtain a copy of the repository in a-Shell and change into its root directory.
 No third-party Python packages are required by the current code. Install and
 authenticate Codex separately using the instructions for your environment; the
 project does not store credentials. a-Shell provides `lg2` for Git operations.
-Set `CODEX_EXECUTABLE` to an absolute executable path if Codex is unavailable
-through `PATH` or the supported launcher fallbacks.
 
 ## Interactive launcher
 
@@ -68,20 +66,13 @@ From the project root, in a terminal outside an existing Codex session:
 python3 start_agent_lab.py
 ```
 
-On Debian and Debian derivatives, Codex starts the Python stdio server from the
-project directory. The launcher uses a read-only shell sandbox, disables shell
-approval escalation, and preapproves only `get_server_info` and
-`get_bitcoin_indicators` for the Agent Lab MCP server.
-
-On a-Shell, the launcher starts the MCP HTTP server on an OS-assigned loopback
-port, checks readiness, and registers the endpoint for the invocation. This
-path uses the existing `danger-full-access` and `on-request` settings.
-Both launch paths inherit the terminal and disable the daemon and alternate
-screen. MCP registration overrides apply to the invocation.
-
-The stdio server exits when its client closes stdin. The HTTP launcher shuts
-down its server and closes the socket when Codex exits or the launcher handles
-Ctrl-C. See the [MCP shutdown notes](mcp_server/README.md#shutdown).
+The launcher starts the MCP HTTP server on an OS-assigned loopback port,
+checks that it responds, and starts interactive Codex with inherited terminal
+input and output. It disables the `agent-lab` stdio registration and registers
+the HTTP endpoint through command-line overrides for this invocation only;
+it does not change persistent Codex configuration. Exiting Codex or pressing
+Ctrl-C stops the server. The launcher requests `danger-full-access` and
+`on-request` approval, and disables the daemon and alternate screen.
 
 For the standalone market-report workflow, run
 `python3 bitcoin-intelligence/run_analysis.py` from the project root. It saves
@@ -103,13 +94,15 @@ Both tools accept an empty argument object and return JSON encoded as text.
 From the project root, run these unit suites sequentially:
 
 ```sh
-python3 -m unittest test_compound_interest test_codex_bitcoin_mcp_unit agent_runtime.test_agent_runner agent_runtime.test_codex_executable
+python3 -m unittest test_compound_interest test_codex_bitcoin_mcp_unit agent_runtime.test_agent_runner
 python3 -m unittest discover -s bitcoin-intelligence
 python3 -m unittest mcp_server.test_server mcp_server.test_http_transport test_loopback test_start_agent_lab
 ```
 
-These suites make no external requests. The HTTP tests need permission to
-bind and connect to localhost in restricted environments.
+These include mocked tests and local HTTP tests. In the documentation
+preparation session, the corresponding suites passed: 20, 22, and 17 tests,
+respectively. These results do not establish that live integrations pass or
+that the suites pass in another environment.
 
 Optional local transport smoke tests:
 
@@ -132,27 +125,15 @@ python3 test_codex_bitcoin_mcp.py
 python3 -m agent_runtime.smoke_test
 ```
 
-To exercise the standalone Market Analyst with synthetic input and one real
-Codex inference request, run from the project root:
-
-```sh
-python3 -B -c 'import sys; sys.path.insert(0, "bitcoin-intelligence"); from market_analyst import analyze; from technical_analysis import analyze_candles; print(analyze(analyze_candles({"market": "BTC-EUR", "interval": "1d", "candles": []})))'
-```
-
-This validates the structured report without fetching Bitvavo data or saving a
-market report.
-
 ## Limitations and security
 
 - HTTP binds to loopback, but has no authentication. Other local processes can
   connect; Origin checks are not authentication. It is stateless, processes
   requests sequentially, and does not implement SSE streams or resumption.
   See the [server documentation](mcp_server/README.md) for protocol limits.
-- Debian AgentRunner runs in a temporary working directory with a read-only
-  shell sandbox and no approval escalation. The Codex CLI writes the structured
-  response file itself. On a-Shell, `danger-full-access` gives Codex access to
-  resources available to the user. Prompt instructions cannot enforce tool
-  restrictions.
+- `danger-full-access` is not a security boundary. Codex can access resources
+  available to the user, and prompt instructions cannot enforce tool
+  restrictions. Use trusted inputs and an appropriately isolated environment.
 - The stdio server writes diagnostic logs that can contain local paths and
   runtime details. Generated logs and reports are ignored by Git, but review
   files and credentials before sharing.

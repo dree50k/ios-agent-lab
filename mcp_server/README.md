@@ -53,24 +53,3 @@ endpoint other than the optional loopback HTTP endpoint. Unknown tools and inval
 errors; runtime tool failures produce MCP tool results with `isError: true`.
 The unit tests mock market data; the subprocess smoke test exercises the
 protocol and server-info tool without calling the live market API.
-
-## Shutdown
-
-Codex owns the stdio child on Debian. Closing the child's stdin lets the
-Python read loop reach EOF and return normally. There is no JSON-RPC
-`shutdown` method. Requests run synchronously, so the server reaches
-EOF after any in-flight call finishes.
-
-For diagnosis, compare the `stdin EOF` and `Process termination` entries
-in `mcp_server/mcp_debug.log`. Direct subprocess verification produced both
-entries and exit status 0. An existing log pair recorded about 1.5 seconds
-between the two entries. That measures time inside the child after EOF,
-and the log alone cannot identify the cause or show how long Codex took to
-close stdin. Signal termination may leave no final log entry. The subprocess
-test verifies the EOF path independently of Codex's interactive exit timing.
-
-For the launcher-managed HTTP transport, the Python launcher calls
-`shutdown()`, joins the serving thread, and closes the listening socket
-when the Codex process exits. The server handles requests sequentially, so
-an active request can delay cleanup. The loopback tests exercise cleanup on
-normal exit, a launcher-handled interrupt, and readiness failure.

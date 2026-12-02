@@ -1,8 +1,5 @@
 import io
 import json
-from pathlib import Path
-import subprocess
-import sys
 import unittest
 from unittest.mock import patch
 
@@ -93,22 +90,6 @@ class ServerTests(unittest.TestCase):
         output = io.StringIO()
         serve(input_stream, output)
         self.assertEqual(json.loads(output.getvalue()), {"jsonrpc": "2.0", "id": 1, "result": {}})
-
-    def test_stdio_process_exits_after_client_closes_stdin(self):
-        project = Path(__file__).resolve().parent.parent
-        completed = subprocess.run(
-            [sys.executable, "-B", "-m", "mcp_server.server"],
-            cwd=project, input=json.dumps(request("ping")) + "\n",
-            text=True, capture_output=True, timeout=5, check=True,
-        )
-        self.assertEqual(json.loads(completed.stdout), {
-            "jsonrpc": "2.0", "id": 1, "result": {},
-        })
-
-    def test_shutdown_is_not_a_protocol_method(self):
-        ready(self.protocol)
-        self.assertEqual(self.protocol.handle_message(request("shutdown"))["error"]["code"], -32601)
-        self.assertEqual(self.protocol.handle_message(request("ping"))["result"], {})
 
     def test_diagnostics_do_not_include_request_data(self):
         lines = [

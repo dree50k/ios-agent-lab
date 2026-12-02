@@ -1,7 +1,7 @@
 # Agent runtime
 
 A small, standard-library wrapper around `codex exec`, independent of other projects.
-It targets Debian ARM64 and a-Shell on iOS ARM64.
+It targets a-Shell on iOS ARM64, Python 3.13, and Codex CLI 0.160.0.
 Codex must be installed and authenticated separately.
 
 ```python
@@ -26,23 +26,18 @@ wrapper parses the resulting JSON but does not independently validate it against
 the schema. A JSON `null` response is valid; use `success` to distinguish it from
 a failure. Errors omit subprocess output to avoid exposing secrets. The runner
 does not retry or execute commands from the response. The subprocess inherits the
-current environment.
+current environment and working directory, and Codex can access them.
 
-On Debian, Codex runs from the per-call temporary directory with a read-only
-shell sandbox and approval policy `never`. It skips user config and exec-policy
-rules, registers no MCP servers, and disables web search and apps. Use Codex
-authentication that works without user config overrides. The CLI itself reads
-the schema and writes the response. The sandbox policy applies to agent shell
-commands, and read-only access can still expose readable files.
-
-On a-Shell, the subprocess keeps the caller's working directory and uses
-`danger-full-access`. The agent can run commands and access resources available
-to the current user. Agent instructions cannot enforce tool restrictions.
+The runtime uses `danger-full-access`, `--skip-git-repo-check`, `--ephemeral`, and
+`--color never`. **danger-full-access is not a security boundary**: the agent can
+run commands and access resources available to the current user. Agent instructions
+cannot enforce tool restrictions. Only use this runtime with trusted inputs and an
+appropriately isolated environment when isolation is needed.
 
 Run mocked unit tests from the project root:
 
 ```sh
-python3 -m unittest agent_runtime.test_agent_runner agent_runtime.test_codex_executable
+python3 -m unittest agent_runtime.test_agent_runner
 ```
 
 For an optional live smoke test, run the following from the project root in a-Shell:
