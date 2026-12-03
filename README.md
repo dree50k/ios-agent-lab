@@ -5,6 +5,17 @@ local agent infrastructure on iOS with a-Shell. It combines a small Model
 Context Protocol (MCP) server, an interactive Codex launcher, a reusable agent
 runtime, and a Bitcoin market-data example. Version **v0.1.0** is an initial
 release of this experiment, not a claim of production readiness.
+It is a learning project, not production-ready software or a financial
+advisory tool. Do not rely on its output for financial decisions.
+
+> **Security warning:** The launcher requests `danger-full-access`, allowing
+> Codex to access and modify resources available to your user, including
+> sensitive files and credentials. Untrusted prompts, content, or tool output
+> could lead to unintended commands, data loss, or disclosure. The local MCP
+> HTTP endpoint has no authentication: other local processes can connect and
+> invoke its tools; loopback binding and Origin checks do not authenticate
+> clients. Run this experiment only with trusted inputs and in an appropriately
+> isolated environment, and review access and approvals carefully.
 
 The launcher, server, protocol handling, and indicator calculations run
 locally on iOS. Codex uses remote LLM inference: prompts and relevant context
@@ -143,3 +154,7 @@ python3 -m agent_runtime.smoke_test
   the supplied schema; the Market Analyst performs its own field validation.
 - Behavior across iOS versions, a-Shell releases, Codex versions, and other MCP
   clients has not been comprehensively tested.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

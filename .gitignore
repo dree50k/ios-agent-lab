@@ -33,6 +33,13 @@ secrets.*
 *.p12
 *.pfx
 .netrc
+id_rsa
+id_dsa
+id_ecdsa
+id_ecdsa_sk
+id_ed25519
+id_ed25519_sk
+identity
 
 # OS metadata
 .DS_Store
