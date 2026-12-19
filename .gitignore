@@ -23,6 +23,9 @@ bitcoin-intelligence/market_report_*.json
 !.env.example
 !.env.sample
 .codex/
+.ssh/
+.gnupg/
+.git-credentials
 auth.json
 credentials.json
 credentials.*
@@ -32,7 +35,24 @@ secrets.*
 *.key
 *.p12
 *.pfx
+*.ppk
 .netrc
+id_rsa
+id_dsa
+id_ecdsa
+id_ecdsa_sk
+id_ed25519
+id_ed25519_sk
+identity
+id_rsa_*
+id_dsa_*
+id_ecdsa_*
+id_ed25519_*
+
+# Local recovery artifacts
+agent-lab-recovery/
+agent-lab-recovery*.zip
+iphone-staged.patch
 
 # OS metadata
 .DS_Store
