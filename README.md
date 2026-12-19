@@ -36,6 +36,8 @@ the original iOS implementation. The `archive/merged-master` branch is retained
 for historical reference only; it is not a supported development target. The
 two active branches are maintained independently, not merged by default.
 
+For planned releases and development priorities, see the [project roadmap](ROADMAP.md).
+
 ## Current capabilities
 
 - Run a minimal MCP server over newline-delimited standard input/output or
