@@ -22,6 +22,20 @@ locally on iOS. Codex uses remote LLM inference: prompts and relevant context
 may be sent to the configured service. The Bitcoin tools also make outbound
 requests to Bitvavo. Neither function is an offline, on-device LLM.
 
+## Choose your platform
+
+The project maintains two separate development lines in the same repository.
+
+| Platform | Branch | Launcher transport |
+| --- | --- | --- |
+| iPhone / a-Shell | [`master`](https://github.com/dree50k/ios-agent-lab/tree/master) | Loopback HTTP |
+| Raspberry Pi / Debian ARM64 | [`feature/debian-arm64-migration`](https://github.com/dree50k/ios-agent-lab/tree/feature/debian-arm64-migration) | Native stdio |
+
+The Debian branch also preserves an a-Shell fallback; the `master` branch is
+the original iOS implementation. The `archive/merged-master` branch is retained
+for historical reference only; it is not a supported development target. The
+two active branches are maintained independently, not merged by default.
+
 ## Current capabilities
 
 - Run a minimal MCP server over newline-delimited standard input/output or
@@ -51,7 +65,8 @@ flowchart LR
     Runtime["Python agent runtime"] -->|"subprocess"| Codex
 ```
 
-The stdio server is also available separately. The Market Analyst workflow
+The iOS implementation also exposes a separate stdio server for experiments; the
+Debian branch integrates stdio directly into its launcher. The Market Analyst workflow
 calls the runtime directly; the MCP server does not invoke the Market Analyst.
 See the [engineering journey](docs/engineering-journey.md) for the evolution
 and evidence behind these components.
@@ -64,7 +79,15 @@ and evidence behind these components.
   runtime documentation identifies Codex CLI 0.160.0 as its target.
 - Network access for remote inference and live market data.
 
-Obtain a copy of the repository in a-Shell and change into its root directory.
+Clone the iOS branch with a-Shell's Git client, then enter the project:
+
+```sh
+lg2 clone https://github.com/dree50k/ios-agent-lab.git agent-lab
+cd agent-lab
+```
+
+This URL uses anonymous HTTPS access once the repository is public; before
+publication use an authenticated Git connection.
 No third-party Python packages are required by the current code. Install and
 authenticate Codex separately using the instructions for your environment; the
 project does not store credentials. a-Shell provides `lg2` for Git operations.
@@ -110,10 +133,8 @@ python3 -m unittest discover -s bitcoin-intelligence
 python3 -m unittest mcp_server.test_server mcp_server.test_http_transport test_loopback test_start_agent_lab
 ```
 
-These include mocked tests and local HTTP tests. In the documentation
-preparation session, the corresponding suites passed: 20, 22, and 17 tests,
-respectively. These results do not establish that live integrations pass or
-that the suites pass in another environment.
+These explicit suites include mocked tests and local HTTP tests, without
+invoking a live Codex session or fetching live market data.
 
 Optional local transport smoke tests:
 
@@ -136,6 +157,27 @@ python3 test_codex_bitcoin_mcp.py
 python3 -m agent_runtime.smoke_test
 ```
 
+## Verification record
+
+The following results were observed on 19 December 2026 after restoring the
+original branch history. The runs used the real device environments, not a CI
+simulation.
+
+| Platform | Test discovery | Bitcoin suite | Total passed | Live MCP smoke test |
+| --- | ---: | ---: | ---: | --- |
+| iPhone / a-Shell (`634f245`) | 38 | 22 | 60 | Passed (HTTP) |
+| Raspberry Pi / Debian ARM64 (`2b3bbf1`) | 53 | 22 | 75 | Passed (stdio) |
+
+On each device, `python3 -m unittest discover -v` and
+`python3 -m unittest discover -s bitcoin-intelligence -v` completed
+successfully. **Full discovery includes a live Codex loopback test**; it is
+not an offline-only suite. Use the explicitly listed unit suites above for
+local/offline testing. The interactive launcher was also started separately
+and `get_server_info` returned the expected server name, version and status
+on both devices. These are historical observations for the indicated
+commits, not a guarantee of compatibility with other versions or evidence of
+a comprehensive security audit.
+
 ## Limitations and security
 
 - HTTP binds to loopback, but has no authentication. Other local processes can
@@ -154,6 +196,8 @@ python3 -m agent_runtime.smoke_test
   the supplied schema; the Market Analyst performs its own field validation.
 - Behavior across iOS versions, a-Shell releases, Codex versions, and other MCP
   clients has not been comprehensively tested.
+
+See [SECURITY.md](SECURITY.md) for safe-use guidance and vulnerability reporting.
 
 ## License
 
